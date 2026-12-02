@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sample": "node scripts/fetch-sample.mjs"
   },
   "description": "three.js viewer for scanned rooms (Gaussian splats) and VVS component placement",
   "dependencies": {

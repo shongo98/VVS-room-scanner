@@ -24,8 +24,7 @@ sun.position.set(1, 2.3, 1.5);
 sun.castShadow = true;
 scene.add(sun);
 
-const surfaces = createBoxRoom();
-for (const s of surfaces) scene.add(s.mesh);
+let surfaces: Surface[] = [];
 
 // ---------- state ----------
 let mode: "3d" | "2d" = "3d";
@@ -232,26 +231,127 @@ app.addEventListener("pointerup", (e) => {
   updateUi();
 });
 
-// ---------- splat loading ----------
-// Splat placement relative to the box room is a guess until the server sends
-// the room planes along with the splat.
-let splat: SplatMesh | null = null;
+// ---------- room + splat alignment ----------
+// Until the server sends the room's planes, the user lines the splat up with
+// the box room by eye. Settings are saved per file name.
+interface Align { flip: boolean; rotY: number; scale: number; x: number; y: number; z: number; w: number; h: number; d: number }
+const DEFAULT_ALIGN: Align = { flip: false, rotY: 0, scale: 1, x: 0, y: 0, z: 0, w: 4, h: 2.5, d: 5 };
+// Best guess for the sample room (Mip-NeRF 360 "room": y points down, floor at y ≈ 12.5).
+const PRESETS: Record<string, Partial<Align>> = {
+  "room.splat": { flip: true, scale: 0.1, x: -0.2, y: 1.25, z: 1.0, w: 4.5, h: 2.5, d: 4.5 },
+};
 
-function showSplat(mesh: SplatMesh): void {
-  if (splat) scene.remove(splat);
-  splat = mesh;
-  scene.add(mesh);
-  // Keep the planes for picking but make them nearly invisible.
-  for (const s of surfaces) (s.mesh.material as THREE.MeshStandardMaterial).opacity = 0.08;
+let splat: SplatMesh | null = null;
+let splatName = "";
+let align: Align = { ...DEFAULT_ALIGN };
+
+function rebuildRoom(): void {
+  for (const s of surfaces) scene.remove(s.mesh);
+  surfaces = createBoxRoom(align.w, align.h, align.d);
+  for (const s of surfaces) {
+    scene.add(s.mesh);
+    (s.mesh.material as THREE.MeshStandardMaterial).opacity = splat ? 0.08 : 1;
+    s.mesh.visible = mode === "3d" || s.name === selectedSurface?.name;
+  }
+  // Keep selections and placed parts attached to the surface with the same name.
+  const byName = (n?: string) => surfaces.find((s) => s.name === n) ?? null;
+  selectedSurface = byName(selectedSurface?.name);
+  for (const p of placed) {
+    p.surface = byName(p.surface.name)!;
+    poseOnSurface(p, p.mesh.position.clone());
+  }
+  updateUi();
 }
 
-const splatUrl = new URLSearchParams(location.search).get("splat");
-if (splatUrl) showSplat(new SplatMesh({ url: splatUrl }));
+function applyAlign(): void {
+  if (splat) {
+    splat.rotation.order = "YXZ"; // flip first, then turn around the vertical axis
+    splat.rotation.set(align.flip ? Math.PI : 0, THREE.MathUtils.degToRad(align.rotY), 0);
+    splat.scale.setScalar(align.scale);
+    splat.position.set(align.x, align.y, align.z);
+  }
+  if (splatName) localStorage.setItem(`vvs-align:${splatName}`, JSON.stringify(align));
+}
+
+function showSplat(mesh: SplatMesh, name: string): void {
+  if (splat) scene.remove(splat);
+  splat = mesh;
+  splatName = name;
+  scene.add(mesh);
+  const stored = localStorage.getItem(`vvs-align:${name}`);
+  align = { ...DEFAULT_ALIGN, ...PRESETS[name], ...(stored ? JSON.parse(stored) : {}) };
+  applyAlign();
+  rebuildRoom();
+  syncAlignPanel();
+  hint.textContent = "Laddar rummet…";
+  mesh.initialized.then(() => updateUi());
+}
+
 
 $<HTMLInputElement>("file-input").onchange = async (e) => {
   const file = (e.target as HTMLInputElement).files?.[0];
   if (!file) return;
-  showSplat(new SplatMesh({ fileBytes: await file.arrayBuffer(), fileName: file.name }));
+  showSplat(new SplatMesh({ fileBytes: await file.arrayBuffer(), fileName: file.name }), file.name);
+};
+
+$("sample-btn").onclick = async () => {
+  const url = "samples/room.splat";
+  const ok = await fetch(url, { method: "HEAD" }).then((r) => r.ok && !r.headers.get("content-type")?.includes("html"), () => false);
+  if (!ok) {
+    hint.textContent = "Exempelrummet saknas. Kör: npm run sample";
+    return;
+  }
+  showSplat(new SplatMesh({ url }), "room.splat");
+};
+
+// Alignment panel: one slider per field.
+const alignPanel = $("align");
+const SLIDERS: [keyof Align, string, number, number, number][] = [
+  ["rotY", "Vrid (°)", -180, 180, 1],
+  ["scale", "Skala", 0.01, 2, 0.005],
+  ["x", "Flytta X", -10, 10, 0.05],
+  ["y", "Flytta Y", -10, 10, 0.05],
+  ["z", "Flytta Z", -10, 10, 0.05],
+  ["w", "Rum bredd (m)", 1, 15, 0.1],
+  ["h", "Rum höjd (m)", 1.8, 5, 0.05],
+  ["d", "Rum djup (m)", 1, 15, 0.1],
+];
+const inputs = new Map<keyof Align, HTMLInputElement>();
+for (const [key, label, min, max, step] of SLIDERS) {
+  const row = document.createElement("label");
+  row.textContent = label;
+  const input = Object.assign(document.createElement("input"), { type: "range", min, max, step });
+  const out = document.createElement("output");
+  input.oninput = () => {
+    (align[key] as number) = Number(input.value);
+    out.textContent = input.value;
+    applyAlign();
+    if (key === "w" || key === "h" || key === "d") rebuildRoom();
+  };
+  row.append(input, out);
+  alignPanel.append(row);
+  inputs.set(key, input);
+}
+const flipBox = $<HTMLInputElement>("flip");
+flipBox.onchange = () => {
+  align.flip = flipBox.checked;
+  applyAlign();
+};
+
+function syncAlignPanel(): void {
+  flipBox.checked = align.flip;
+  for (const [key, input] of inputs) {
+    input.value = String(align[key]);
+    (input.nextElementSibling as HTMLOutputElement).textContent = input.value;
+  }
+}
+
+$("align-btn").onclick = () => alignPanel.classList.toggle("hidden");
+$("align-reset").onclick = () => {
+  align = { ...DEFAULT_ALIGN, ...PRESETS[splatName] };
+  applyAlign();
+  rebuildRoom();
+  syncAlignPanel();
 };
 
 // ---------- loop ----------
@@ -267,4 +367,8 @@ renderer.setAnimationLoop(() => {
 });
 
 renderCatalog();
-updateUi();
+rebuildRoom();
+syncAlignPanel();
+
+const splatUrl = new URLSearchParams(location.search).get("splat");
+if (splatUrl) showSplat(new SplatMesh({ url: splatUrl }), splatUrl.split("/").pop()!);

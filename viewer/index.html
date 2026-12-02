@@ -13,8 +13,14 @@
         <button id="mode-btn" disabled>2D</button>
         <button id="rotate-btn" disabled>Rotera</button>
         <button id="delete-btn" disabled>Ta bort</button>
-        <label class="file-btn">Öppna .spz<input id="file-input" type="file" accept=".spz,.ply" hidden /></label>
+        <button id="sample-btn">Exempelrum</button>
+        <label class="file-btn">Öppna fil<input id="file-input" type="file" accept=".spz,.ply,.splat" hidden /></label>
+        <button id="align-btn">Justera rum</button>
         <button id="catalog-btn">Komponenter</button>
+      </div>
+      <div id="align" class="hidden">
+        <label class="flip"><input id="flip" type="checkbox" /> Vänd upp och ner</label>
+        <button id="align-reset">Återställ</button>
       </div>
       <div id="catalog" class="hidden">
         <input id="search" type="search" placeholder="Sök komponent…" />

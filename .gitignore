@@ -4,3 +4,4 @@ dist/
 *.spz
 *.ply
 .env
+*.splat
