@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>VVS Room Viewer</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="hint"></div>
+      <div id="toolbar">
+        <button id="mode-btn" disabled>2D</button>
+        <button id="rotate-btn" disabled>Rotera</button>
+        <button id="delete-btn" disabled>Ta bort</button>
+        <label class="file-btn">Öppna .spz<input id="file-input" type="file" accept=".spz,.ply" hidden /></label>
+        <button id="catalog-btn">Komponenter</button>
+      </div>
+      <div id="catalog" class="hidden">
+        <input id="search" type="search" placeholder="Sök komponent…" />
+        <ul id="catalog-list"></ul>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
