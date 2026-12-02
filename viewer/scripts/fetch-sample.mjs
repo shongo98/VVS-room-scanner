@@ -3,7 +3,7 @@
 import { mkdir, writeFile, access } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const SOURCE = "https://huggingface.co/datasets/Isateles/splats/resolve/main/room.splat";
+const SOURCE = "https://huggingface.co/cakewalk/splat-data/resolve/main/room.splat";
 const out = fileURLToPath(new URL("../public/samples/room.splat", import.meta.url));
 
 try {
@@ -11,7 +11,7 @@ try {
   console.log("Sample already downloaded:", out);
 } catch {
   await mkdir(fileURLToPath(new URL("../public/samples/", import.meta.url)), { recursive: true });
-  console.log("Downloading sample room (~85 MB)…");
+  console.log("Downloading sample room (~51 MB)…");
   const res = await fetch(SOURCE);
   if (!res.ok) throw new Error(`Download failed: ${res.status}`);
   await writeFile(out, Buffer.from(await res.arrayBuffer()));

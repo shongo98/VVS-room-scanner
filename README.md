@@ -36,7 +36,11 @@ npm run sample  # one-time: downloads a sample room splat (~85 MB, git-ignored)
 npm run dev     # also served on your LAN, so you can open it on a phone
 ```
 
-The sample room is the "room" scene from the [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) dataset (Barron et al.), in `.splat` format, downloaded from [Hugging Face](https://huggingface.co/datasets/Isateles/splats). It's for testing only. To try `.spz`, convert it with PlayCanvas [splat-transform](https://developer.playcanvas.com/user-manual/gaussian-splatting/formats/spz/) (`splat-transform room.splat room.spz`).
+The sample room is the "room" scene from the [Mip-NeRF 360](https://jonbarron.info/mipnerf360/) dataset (Barron et al.), in `.splat` format, downloaded from [Hugging Face](https://huggingface.co/cakewalk/splat-data). Its alignment with the box room is preset (measured: flipped, scale 0.56, about 3.4 × 2.6 × 5 m). It's for testing only. To try `.spz`, convert it with PlayCanvas [splat-transform](https://developer.playcanvas.com/user-manual/gaussian-splatting/formats/spz/) (`splat-transform room.splat room.spz`).
+
+### Testing without a phone
+
+`npm run sim` (with `npm run dev` running) opens the viewer in an emulated iPhone 14 in your installed Chrome. It taps through a basic flow and saves screenshots to `viewer/phone-sim-shots/`. You can also use Chrome DevTools' device toolbar (F12 → Ctrl+Shift+M) to try it by hand with touch emulation.
 
 ## Next steps
 

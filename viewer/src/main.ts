@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { SplatMesh } from "@sparkjsdev/spark";
+import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import { searchCatalog, type CatalogItem } from "./catalog";
 import { createBoxRoom, type Surface } from "./room";
 import { buildMesh, poseOnSurface, type Placed } from "./components";
@@ -15,6 +15,7 @@ app.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1d1f22);
+scene.add(new SparkRenderer({ renderer })); // required for SplatMesh to draw
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.01, 100);
 camera.position.set(0, 1.6, 2);
 
@@ -236,9 +237,11 @@ app.addEventListener("pointerup", (e) => {
 // the box room by eye. Settings are saved per file name.
 interface Align { flip: boolean; rotY: number; scale: number; x: number; y: number; z: number; w: number; h: number; d: number }
 const DEFAULT_ALIGN: Align = { flip: false, rotY: 0, scale: 1, x: 0, y: 0, z: 0, w: 4, h: 2.5, d: 5 };
-// Best guess for the sample room (Mip-NeRF 360 "room": y points down, floor at y ≈ 12.5).
+// Measured for the sample room (Mip-NeRF 360 "room"): it is stored upside
+// down; floor at -1.8, ceiling ~2.8, side walls at x -2.75 / 3.25, window
+// wall at z -5 (scene units, after flipping). Scale 0.56 gives a 2.6 m ceiling.
 const PRESETS: Record<string, Partial<Align>> = {
-  "room.splat": { flip: true, scale: 0.1, x: -0.2, y: 1.25, z: 1.0, w: 4.5, h: 2.5, d: 4.5 },
+  "room.splat": { flip: true, scale: 0.56, x: -0.14, y: 1.0, z: 0.3, w: 3.4, h: 2.6, d: 5 },
 };
 
 let splat: SplatMesh | null = null;
@@ -372,3 +375,6 @@ syncAlignPanel();
 
 const splatUrl = new URLSearchParams(location.search).get("splat");
 if (splatUrl) showSplat(new SplatMesh({ url: splatUrl }), splatUrl.split("/").pop()!);
+
+// Dev-only handle for automated checks (scripts/phone-sim.mjs).
+if (import.meta.env.DEV) Object.assign(window, { __viewer: { THREE, scene, camera, getControls: () => controls, getSplat: () => splat, getSurfaces: () => surfaces } });

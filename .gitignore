@@ -5,3 +5,4 @@ dist/
 *.ply
 .env
 *.splat
+viewer/phone-sim-shots/
