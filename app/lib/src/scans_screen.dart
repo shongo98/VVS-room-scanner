@@ -63,7 +63,7 @@ class _ScansScreenState extends State<ScansScreen> with WidgetsBindingObserver {
 
   /// Asks the server about every unfinished scan and downloads finished ones.
   Future<void> _refresh() async {
-    if (_refreshing || !_scans.any((s) => s.needsWork)) return;
+    if (_refreshing || !_settings.hasUrl || !_scans.any((s) => s.needsWork)) return;
     _refreshing = true;
     final api = _settings.api();
     try {
@@ -102,6 +102,10 @@ class _ScansScreenState extends State<ScansScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _upload(File video) async {
+    if (!_settings.hasUrl) {
+      await _editSettings();
+      if (!_settings.hasUrl) return;
+    }
     final problems = uploadProblems(path: video.path, sizeBytes: await video.length());
     if (problems.isNotEmpty) {
       if (mounted) _showMessage('Kan inte skicka videon', problems.join('\n'));
@@ -142,7 +146,7 @@ class _ScansScreenState extends State<ScansScreen> with WidgetsBindingObserver {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: url, decoration: const InputDecoration(labelText: 'Adress', hintText: 'http://<PC-IP>:8000')),
+            TextField(controller: url, decoration: const InputDecoration(labelText: 'Adress', hintText: 'http://192.168.0.x:8000'), keyboardType: TextInputType.url),
             TextField(controller: key, decoration: const InputDecoration(labelText: 'API-nyckel (behövs senare)')),
           ],
         ),
@@ -152,7 +156,9 @@ class _ScansScreenState extends State<ScansScreen> with WidgetsBindingObserver {
         ],
       ),
     );
-    if (save == true) await _settings.update(url: url.text.trim(), apiKey: key.text.trim());
+    var address = url.text.trim();
+    if (address.isNotEmpty && !address.contains('://')) address = 'http://$address';
+    if (save == true && address.isNotEmpty) await _settings.update(url: address, apiKey: key.text.trim());
   }
 
   Future<void> _remove(ScanRecord scan) async {

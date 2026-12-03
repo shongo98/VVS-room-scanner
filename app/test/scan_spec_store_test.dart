@@ -50,6 +50,7 @@ void main() {
   test('ServerSettings adds a trailing slash so paths resolve under it', () async {
     SharedPreferences.setMockInitialValues({});
     final settings = ServerSettings(await SharedPreferences.getInstance());
+    expect(settings.hasUrl, isFalse); // must be entered by the user
     await settings.update(url: 'http://192.168.0.20:8000', apiKey: '');
     expect(settings.url, 'http://192.168.0.20:8000/');
   });

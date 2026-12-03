@@ -85,4 +85,11 @@ void main() {
     }));
     await api.getJob('j1');
   });
+
+  test('an unreachable server gives a clear error instead of hanging', () async {
+    final video = File('${tmp.path}/room.mp4')..writeAsBytesSync([1, 2, 3]);
+    final api = ScanApi(base, client: MockClient((_) async => throw const SocketException('Connection timed out')));
+    await expectLater(api.createJob(video), throwsA(isA<ScanApiException>().having((e) => e.message, 'message', contains('Får ingen kontakt'))));
+    await expectLater(api.getJob('j1'), throwsA(isA<ScanApiException>()));
+  });
 }

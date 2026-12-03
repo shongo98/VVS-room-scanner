@@ -89,12 +89,13 @@ class ScanStore {
 class ServerSettings {
   static const _urlKey = 'serverUrl';
   static const _apiKeyKey = 'apiKey';
-  static const defaultUrl = 'http://192.168.1.100:8000/';
 
   final SharedPreferences _prefs;
   ServerSettings(this._prefs);
 
-  String get url => _prefs.getString(_urlKey) ?? defaultUrl;
+  /// Empty until the user has entered the server address.
+  String get url => _prefs.getString(_urlKey) ?? '';
+  bool get hasUrl => url.isNotEmpty;
   String get apiKey => _prefs.getString(_apiKeyKey) ?? '';
 
   Future<void> update({required String url, required String apiKey}) async {

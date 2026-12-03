@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 
 enum JobState { queued, running, done, failed }
 
@@ -48,7 +49,16 @@ class ScanApi {
   final String? apiKey;
   final http.Client _client;
 
-  ScanApi(this.baseUri, {this.apiKey, http.Client? client}) : _client = client ?? http.Client();
+  /// Give up if the server doesn't answer the connection within this time,
+  /// instead of hanging forever (e.g. wrong address or server not running).
+  static const connectTimeout = Duration(seconds: 10);
+  static const requestTimeout = Duration(seconds: 30);
+
+  ScanApi(this.baseUri, {this.apiKey, http.Client? client})
+      : _client = client ?? IOClient(HttpClient()..connectionTimeout = connectTimeout);
+
+  Never _unreachable(Object e) => throw ScanApiException(
+      'Får ingen kontakt med servern på $baseUri. Kontrollera adressen, att servern är igång och att telefonen är på samma nätverk.\n($e)');
 
   Map<String, String> get _headers => {if (apiKey != null && apiKey!.isNotEmpty) 'X-API-Key': apiKey!};
 
@@ -68,7 +78,14 @@ class ScanApi {
       ..headers.addAll(_headers)
       ..files.add(http.MultipartFile('video', stream, length, filename: video.uri.pathSegments.last));
 
-    final response = await http.Response.fromStream(await _client.send(request));
+    final http.Response response;
+    try {
+      response = await http.Response.fromStream(await _client.send(request));
+    } on SocketException catch (e) {
+      _unreachable(e);
+    } on http.ClientException catch (e) {
+      _unreachable(e);
+    }
     if (response.statusCode != 202 && response.statusCode != 200 && response.statusCode != 201) {
       throw ScanApiException('Uppladdningen misslyckades (${response.statusCode}): ${response.body}');
     }
@@ -76,7 +93,12 @@ class ScanApi {
   }
 
   Future<Job> getJob(String id) async {
-    final response = await _client.get(_url('jobs/$id'), headers: _headers);
+    final http.Response response;
+    try {
+      response = await _client.get(_url('jobs/$id'), headers: _headers).timeout(requestTimeout);
+    } on Exception catch (e) {
+      _unreachable(e);
+    }
     if (response.statusCode != 200) {
       throw ScanApiException('Kunde inte hämta jobbet ($id): ${response.statusCode}');
     }
