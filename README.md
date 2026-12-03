@@ -17,9 +17,13 @@ This repo is the **app** (mobile shell + 3D viewer). The capture-processing serv
 - **Server (separate repo):** receives video/frames, queues jobs, trains the splat.
 - **Server output:** a compressed Gaussian splat as `.spz` (about 5–20 MB per room), with a raw `.ply` as fallback.
 - **Viewer:** three.js with [Spark](https://sparkjs.dev), which loads `.spz`. It's a web module, so the same code runs in the browser and inside the mobile app through a WebView. Apple's built-in splat support can't read `.spz`, so this avoids needing a separate native renderer on iOS.
-- **Mobile shell:** not decided yet. It's either Flutter (FVM) with `webview_flutter`, or React Native/Expo with `react-native-webview`. Both can host the viewer unchanged.
+- **Mobile app (`app/`):** Flutter, pinned with FVM. It records the scan video and talks to the server. Embedding the viewer (through `webview_flutter`) comes next.
 
-## Status: viewer prototype (`viewer/`)
+## Mobile app (`app/`)
+
+See [app/README.md](app/README.md). It records the room video following the [video requirements](docs/scan-video-requirements.md), uploads it, follows the job, and downloads the `.spz`.
+
+## Viewer prototype (`viewer/`)
 
 - A placeholder box room (floor, four walls, ceiling) is shown until a splat is loaded.
 - Look around: drag to orbit, pinch or scroll to zoom.
@@ -44,7 +48,7 @@ The sample room is the "room" scene from the [Mip-NeRF 360](https://jonbarron.in
 
 ## Next steps
 
-1. Agree the server API (separate repo): upload, job status, and the result: `.spz` plus the room's planes, because splats can't be clicked on directly.
-2. Mobile shell: camera capture and upload, with the viewer embedded.
+1. Embed the viewer in the app and open downloaded scans in it.
+2. Ask the server team to also return the room's planes with the `.spz`, because splats can't be clicked on directly.
 3. Catalog from supplier data (scraped) instead of the hand-written list in `viewer/src/catalog.ts`.
 4. Snapping: pipe ends to fittings, and a grid in 2D mode.
